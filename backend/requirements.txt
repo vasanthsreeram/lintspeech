@@ -10,10 +10,10 @@ scipy>=1.11.0
 soundfile>=0.12.1
 librosa>=0.10.1
 
-# ML stacks
+# ML stacks - Fixed versions for compatibility
 torch>=2.0.0
 torchaudio>=2.0.0
-transformers>=4.30.0
+transformers>=4.33.0
 
 # TTS libraries (using Coqui TTS - stable and well-maintained)
 TTS>=0.22.0 
