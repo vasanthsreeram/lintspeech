@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { LintSpeechAgent, createLintSpeechAgent } from './agents/LintSpeechAgent'
 import { ChatInterface } from './components/ChatInterface'
 import { VoiceEnrollment } from './components/VoiceEnrollment'
@@ -61,7 +61,7 @@ function App() {
         </p>
       </footer>
 
-      <style jsx>{`
+      <style>{`
         .app {
           min-height: 100vh;
           display: flex;

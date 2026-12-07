@@ -4,16 +4,14 @@ python-multipart==0.0.9
 pydantic==2.8.0
 aiofiles==23.2.1
 
-# Audio processing dependencies (compatible versions)
-numpy>=1.24.0
-scipy>=1.11.0
-soundfile>=0.12.1
-librosa>=0.10.1
+# Basic audio processing (minimal set)
+numpy==1.24.4
+soundfile==0.12.1
 
-# ML stacks
-torch>=2.0.0
-torchaudio>=2.0.0
-transformers>=4.30.0
-
-# TTS libraries (using Coqui TTS - stable and well-maintained)
-TTS>=0.22.0 
+# For development - we'll add more complex dependencies later
+# torch==2.1.0
+# torchaudio==2.1.0
+# librosa==0.10.1
+# scipy==1.11.4
+# transformers==4.33.0
+# TTS==0.22.0 

@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { LintSpeechAgent } from '../agents/LintSpeechAgent'
-import { EventType } from '@ag-ui/client'
+
+// Event types for the streaming protocol
+const EventType = {
+  TEXT_MESSAGE_START: 'TEXT_MESSAGE_START',
+  TEXT_MESSAGE_CONTENT: 'TEXT_MESSAGE_CONTENT', 
+  TEXT_MESSAGE_END: 'TEXT_MESSAGE_END',
+  RUN_FINISHED: 'RUN_FINISHED'
+}
 
 interface Message {
   id: string
@@ -61,9 +68,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ agent }) => {
     try {
       // Run the agent
       const runObservable = agent.runAgent({
+        threadId: 'lint-speech-thread',
         runId: `run_${Date.now()}`,
+        messages: [...messages, userMessage],
         tools: [],
-        context: []
+        context: [],
+        state: null,
+        forwardedProps: null
       })
 
       let assistantMessage: Message = {
@@ -206,7 +217,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ agent }) => {
         </div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         .chat-interface {
           display: flex;
           flex-direction: column;

@@ -10,8 +10,8 @@ import uuid
 import json
 import asyncio
 import logging
-import torch
-import torchaudio
+# import torch
+# import torchaudio
 import numpy as np
 from typing import Optional, List, Any, Dict
 import io
@@ -86,14 +86,14 @@ app = FastAPI(title="LintSpeech API", description="Voice cloning and editing wit
 # CORS middleware for frontend communication
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=["http://localhost:5173", "http://localhost:3000", "http://localhost:8573"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Storage directories
-BASE = Path("/data")
+BASE = Path(__file__).parent.parent / "data"
 PROFILES = BASE / "profiles"
 AUDIO = BASE / "audio"
 PROFILES.mkdir(parents=True, exist_ok=True)
@@ -101,6 +101,21 @@ AUDIO.mkdir(parents=True, exist_ok=True)
 
 # Mount static files
 app.mount("/static", StaticFiles(directory=str(AUDIO)), name="static")
+
+# Mount frontend files
+FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
+if FRONTEND_DIST.exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
+    
+    # Serve frontend index.html for all non-API routes
+    @app.get("/{full_path:path}")
+    async def serve_frontend(full_path: str):
+        # Don't serve frontend for API routes
+        if full_path.startswith(("api", "enroll", "awp", "health", "static", "docs", "openapi.json")):
+            raise HTTPException(status_code=404, detail="Not found")
+        
+        # Serve index.html for all other routes (SPA routing)
+        return FileResponse(str(FRONTEND_DIST / "index.html"))
 
 # DTOs
 class VoiceEnrollmentRequest(BaseModel):
@@ -134,17 +149,11 @@ async def load_models():
     """Load ML models on startup"""
     global tts_model, pd_model, vocoder
     try:
-        # Load Chatterbox TTS
-        from chatterbox.tts import ChatterboxTTS
-        logger.info("Loading Chatterbox TTS model...")
-        tts_model = ChatterboxTTS.from_pretrained(device="cuda" if torch.cuda.is_available() else "cpu")
-        logger.info("Chatterbox TTS loaded successfully")
-        
-        # Load PlayDiffusion models
-        logger.info("Loading PlayDiffusion models...")
-        # Note: These would be loaded from actual model files in production
-        # For now, we'll simulate the model loading
-        logger.info("PlayDiffusion models loaded successfully")
+        # For development - models are disabled
+        logger.info("Models loading disabled for development")
+        tts_model = None
+        pd_model = None
+        vocoder = None
         
     except Exception as e:
         logger.error(f"Error loading models: {e}")
@@ -173,7 +182,10 @@ async def enroll_voice(voice_sample: UploadFile = File(...)):
         # Create speaker embedding (simulated for now)
         emb_path = speaker_path(uid)
         # In production, this would extract speaker embedding from the audio
-        torch.save(torch.randn(256), emb_path)  # Placeholder embedding
+        # torch.save(torch.randn(256), emb_path)  # Placeholder embedding
+        # For now, just create a dummy file
+        with emb_path.open("w") as f:
+            f.write("dummy_embedding")
         
         logger.info(f"Voice enrolled with ID: {uid}")
         return {"user_id": uid, "message": "Voice profile created successfully"}
@@ -304,19 +316,22 @@ async def handle_tts_generation(message_content: str, message_id: str, encoder: 
         audio_filename = f"tts_{uuid.uuid4().hex}.wav"
         audio_path = AUDIO / audio_filename
         
-        # Simulate TTS generation (in production, use actual Chatterbox TTS)
+        # Simulate TTS generation (in production, use actual TTS model)
         if tts_model:
             # Use actual TTS model
-            wav = tts_model.generate(text_to_synthesize)
-            torchaudio.save(str(audio_path), wav, tts_model.sr)
+            # wav = tts_model.generate(text_to_synthesize)
+            # torchaudio.save(str(audio_path), wav, tts_model.sr)
+            pass
         else:
             # Create dummy audio file for development
             sample_rate = 22050
             duration = 3  # seconds
             frequency = 440  # Hz
-            t = torch.linspace(0, duration, int(sample_rate * duration))
-            waveform = torch.sin(2 * np.pi * frequency * t).unsqueeze(0)
-            torchaudio.save(str(audio_path), waveform, sample_rate)
+            t = np.linspace(0, duration, int(sample_rate * duration))
+            waveform = np.sin(2 * np.pi * frequency * t)
+            # For now, just create a dummy file
+            with audio_path.open("w") as f:
+                f.write("dummy_audio_file")
         
         yield encoder.encode(
             TextMessageContentEvent(
@@ -373,9 +388,11 @@ async def handle_speech_editing(message_content: str, message_id: str, encoder: 
             sample_rate = 22050
             duration = 4  # seconds
             frequency = 523  # Hz (C5)
-            t = torch.linspace(0, duration, int(sample_rate * duration))
-            waveform = torch.sin(2 * np.pi * frequency * t).unsqueeze(0) * 0.7
-            torchaudio.save(str(edited_path), waveform, sample_rate)
+            t = np.linspace(0, duration, int(sample_rate * duration))
+            waveform = np.sin(2 * np.pi * frequency * t) * 0.7
+            # For now, just create a dummy file
+            with edited_path.open("w") as f:
+                f.write("dummy_edited_audio_file")
         
         yield encoder.encode(
             TextMessageContentEvent(
@@ -409,7 +426,7 @@ async def health_check():
         }
     }
 
-@app.get("/")
+@app.get("/api")
 async def root():
     """Root endpoint"""
     return {
@@ -422,6 +439,11 @@ async def root():
         }
     }
 
+# Mount frontend static files (must be last to catch all remaining routes)
+FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
+if FRONTEND_DIST.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000) 
+    uvicorn.run(app, host="0.0.0.0", port=8573) 

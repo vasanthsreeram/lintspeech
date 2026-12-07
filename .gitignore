@@ -134,3 +134,22 @@ models/
 
 # Docker
 .dockerignore 
+.env.*
+*.pem
+*.p12
+*.key
+*.db
+*.sqlite
+*.sqlite3
+.wrangler/
+.venv*/
+.build/
+.signing/
+.npmrc
+tokens.json
+auth-profiles.json
+*.safetensors
+*.gguf
+*.npz
+*.ckpt
+.cloudflare/

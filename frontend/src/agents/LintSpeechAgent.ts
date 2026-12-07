@@ -1,25 +1,42 @@
-import { AbstractAgent, RunAgentInput, RunAgent, EventType, BaseEvent } from '@ag-ui/client'
 import { Observable } from 'rxjs'
 
-export class LintSpeechAgent extends AbstractAgent {
-  private backendUrl: string
+export interface Message {
+  id: string
+  role: string
+  content: string
+}
 
-  constructor(backendUrl: string = 'http://localhost:8000') {
-    super({
-      agentId: 'lint-speech-agent',
-      description: 'An AI agent for voice cloning and speech editing using advanced diffusion models',
-      threadId: 'lint-speech-thread'
-    })
+export interface RunAgentInput {
+  threadId: string
+  runId: string
+  messages: Message[]
+  tools: any[]
+  context: any[]
+  state?: any
+  forwardedProps?: any
+}
+
+export interface BaseEvent {
+  type: string
+  timestamp?: number
+  rawEvent?: any
+  message_id?: string
+  delta?: string
+}
+
+export class LintSpeechAgent {
+  private backendUrl: string
+  public messages: Message[] = []
+
+  constructor(backendUrl: string = 'http://localhost:8573') {
     this.backendUrl = backendUrl
   }
 
-  protected run(input: RunAgentInput): RunAgent {
-    return () => {
-      return new Observable<BaseEvent>((observer) => {
-        this.runAgentWithBackend(input, observer)
-          .catch(error => observer.error(error))
-      })
-    }
+  public runAgent(input: RunAgentInput): Observable<BaseEvent> {
+    return new Observable<BaseEvent>((observer) => {
+      this.runAgentWithBackend(input, observer)
+        .catch(error => observer.error(error))
+    })
   }
 
   private async runAgentWithBackend(

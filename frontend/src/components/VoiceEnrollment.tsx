@@ -41,7 +41,7 @@ export const VoiceEnrollment: React.FC<VoiceEnrollmentProps> = ({
       const formData = new FormData()
       formData.append('voice_sample', selectedFile)
 
-      const response = await fetch('http://localhost:8000/enroll', {
+      const response = await fetch('/enroll', {
         method: 'POST',
         body: formData,
       })
@@ -101,7 +101,7 @@ export const VoiceEnrollment: React.FC<VoiceEnrollmentProps> = ({
         </ul>
       </div>
 
-      <style jsx>{`
+      <style>{`
         .voice-enrollment {
           max-width: 500px;
           margin: 0 auto;
